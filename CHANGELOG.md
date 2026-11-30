@@ -15,6 +15,12 @@ gem but are what an operator runs against their own image.
 
 ## next / unreleased
 
+### ActiveStorage::HotCell::Client
+
+#### Fixed
+
+* `Previewers::Pdf::Mutool` and `Previewers::Pdf::Poppler` work again on Rails main after [rails/rails@b8c1a639](https://github.com/rails/rails/commit/b8c1a639cca06b21c00ba4d5bcf0c74716a50bcb), which removed `pdf?` from `MuPDFPreviewer` and `PopplerPDFPreviewer`. On that Rails, `ActiveStorage::Blob#previewable?` raised `NoMethodError` for every blob that no earlier previewer accepted.
+
 ## v1.2.0 / 2026-10-13
 
 ### Upgrading

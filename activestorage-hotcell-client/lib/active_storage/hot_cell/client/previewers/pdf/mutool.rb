@@ -16,10 +16,10 @@ module ActiveStorage
 
             self.client = Operations::Previewers::Pdf::Mutool
 
-            # Delegates to the superclass's content-type predicate rather than restating the list, so the
-            # accepted set cannot drift away from the one Rails ships.
-            def self.accept?(blob)
-              pdf? blob.content_type
+            # The superclass's accept? checks the content type and calls this probe. Only the probe has to change:
+            # inheriting the check keeps the accepted set the one Rails ships, under every Rails version.
+            def self.mutool_exists?
+              true
             end
           end
         end
