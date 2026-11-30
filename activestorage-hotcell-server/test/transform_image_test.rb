@@ -183,19 +183,41 @@ class TransformImageTest < ActiveStorageHotCellTest
     end
   end
 
-  # A name that is neither an ImageProcessing operation nor a Vips::Image method is refused by
-  # ImageProcessing itself, exactly as it is under Rails on vips. It arrives `failed` — transient — so a
-  # caller bug is never written down against the document.
+  # A Ruby method such as `send` is refused by ImageProcessing itself, exactly as it is under Rails on vips. It
+  # arrives `failed` — transient — so a caller bug is never written down against the document.
   def test_an_unknown_transformation_is_not_a_permanent_failure_of_the_document
     Cell.boot do |cell|
       with_output do |destination|
         failure = assert_failed "failed", cell.call("active_storage.transformers.image.vips",
                                                     inputs: [ fixture("colour.png") ], outputs: [ destination ],
-                                                    payload: { format: "png", operations: { system: "id" } })
+                                                    payload: { format: "png", operations: { send: "exit" } })
 
         refute_predicate failure, :permanent?
-        assert_match "system", failure.message
+        assert_match "send", failure.message
       end
+    end
+  end
+
+  # `system` names both `Kernel#system` and libvips' own `system` operation, which runs a shell command.
+  # ImageProcessing forwards the name to libvips, which refuses the call before it runs a command, so the request
+  # fails `unreadable`.
+  def test_a_transformation_named_system_runs_no_command
+    Dir.mktmpdir do |directory|
+      marker = File.join(directory, "ran")
+
+      Cell.boot do |cell|
+        [ "/usr/bin/touch #{marker}", { cmd_format: "/usr/bin/touch #{marker}" } ].each do |argument|
+          with_output do |destination|
+            failure = assert_failed "unreadable", cell.call("active_storage.transformers.image.vips",
+                                                            inputs: [ fixture("colour.png") ], outputs: [ destination ],
+                                                            payload: { format: "png", operations: { system: argument } })
+
+            assert_equal "Vips::Error", failure.error_class
+          end
+        end
+      end
+
+      refute_path_exists marker
     end
   end
 

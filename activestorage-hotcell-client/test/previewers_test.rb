@@ -36,10 +36,11 @@ class PreviewersTest < ActiveStorageHotCellClientTest
     end
   end
 
-  # Delegating to the superclass's content-type predicate rather than restating the list is what stops the
-  # accepted set drifting away from the one Rails ships.
+  # Using Rails' own content-type check rather than restating the list is what stops the accepted set drifting
+  # away from the one Rails ships.
   def test_the_accepted_content_types_are_the_ones_rails_accepts
     refute ActiveStorage::HotCell::Client::Previewers::Pdf::Mutool.accept?(Blob.new(fixture("colour.png")))
+    refute ActiveStorage::HotCell::Client::Previewers::Pdf::Poppler.accept?(Blob.new(fixture("colour.png")))
     refute ActiveStorage::HotCell::Client::Previewers::Video::Ffmpeg.accept?(Blob.new(fixture("sample.pdf")))
     assert ActiveStorage::HotCell::Client::Previewers::Video::Ffmpeg.accept?(Blob.new(fixture("sample.mp4")))
   end

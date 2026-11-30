@@ -17,8 +17,8 @@ module ActiveStorage
 
             self.client = Operations::Previewers::Pdf::Poppler
 
-            def self.accept?(blob)
-              pdf? blob.content_type
+            def self.pdftoppm_exists?
+              true
             end
           end
         end

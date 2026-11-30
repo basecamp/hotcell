@@ -39,6 +39,10 @@ class Blob
     content_type.start_with? "audio/"
   end
 
+  def pdf?
+    Marcel::Magic.child? content_type, "application/pdf"
+  end
+
   # Yields a copy, as the real one does: Blob#open downloads to a tempfile rather than handing out the original.
   def open(tmpdir: nil, &block)
     Tempfile.create([ "blob", File.extname(path) ], tmpdir, binmode: true) do |file|
