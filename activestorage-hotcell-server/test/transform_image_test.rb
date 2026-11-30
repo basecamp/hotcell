@@ -183,18 +183,18 @@ class TransformImageTest < ActiveStorageHotCellTest
     end
   end
 
-  # A name that is neither an ImageProcessing operation nor a Vips::Image method is refused by
-  # ImageProcessing itself, exactly as it is under Rails on vips. It arrives `failed` — transient — so a
+  # A Ruby method such as `send` is refused by ImageProcessing itself, exactly as it is under Rails on
+  # vips. It arrives `failed` — transient — so a
   # caller bug is never written down against the document.
   def test_an_unknown_transformation_is_not_a_permanent_failure_of_the_document
     Cell.boot do |cell|
       with_output do |destination|
         failure = assert_failed "failed", cell.call("active_storage.transformers.image.vips",
                                                     inputs: [ fixture("colour.png") ], outputs: [ destination ],
-                                                    payload: { format: "png", operations: { system: "id" } })
+                                                    payload: { format: "png", operations: { send: "exit" } })
 
         refute_predicate failure, :permanent?
-        assert_match "system", failure.message
+        assert_match "send", failure.message
       end
     end
   end

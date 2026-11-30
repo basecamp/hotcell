@@ -145,10 +145,10 @@ class TransformersVipsTest < ActiveStorageHotCellClientTest
   def test_an_unknown_transformation_raises_the_transient_class
     with_cell do
       error = assert_raises TemporarilyUnavailable do
-        transform({ system: "id" }, "colour.png") { flunk "should not have yielded" }
+        transform({ send: "exit" }, "colour.png") { flunk "should not have yielded" }
       end
 
-      assert_match "system", error.message
+      assert_match "send", error.message
     end
   end
 

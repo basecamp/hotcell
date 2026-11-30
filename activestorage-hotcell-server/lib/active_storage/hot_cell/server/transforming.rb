@@ -55,8 +55,8 @@ module ActiveStorage
           # test below is that semantic reimplemented, because the cell does not load Active Support.
           #
           # **Accepted risk.** Any other name reaches ImageProcessing, which dispatches it to the backend.
-          # `ImageProcessing.unsafe_method?` stops the Ruby core methods, so `send` and `system` cannot be
-          # reached, and it does not stop a genuine one: `write_to_file` and `dzsave` are real libvips
+          # ImageProcessing refuses Ruby's own methods, so `Kernel#send` and `Kernel#system` cannot be
+          # reached, and it does not refuse a genuine operation: `write_to_file` and `dzsave` are real libvips
           # operations that write where they are told. The premise is that the transformations come from the
           # trusted side, and that this is no more permissive than stock Rails, whose own Vips transformer
           # refuses `combine_options` and nothing else. The ImageMagick allowlist Rails added after
