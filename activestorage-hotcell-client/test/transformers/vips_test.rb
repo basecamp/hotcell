@@ -152,6 +152,17 @@ class TransformersVipsTest < ActiveStorageHotCellClientTest
     end
   end
 
+  # libvips has a `system` operation, so ImageProcessing forwards the name and libvips refuses the arguments.
+  def test_a_transformation_named_system_raises_the_applications_permanent_class
+    with_cell do
+      error = assert_raises Unprocessable do
+        transform({ system: "exit" }, "colour.png") { flunk "should not have yielded" }
+      end
+
+      assert_match "system", error.message
+    end
+  end
+
   def test_a_cell_that_is_not_there_raises_the_transient_class
     HotCell.root = Dir.mktmpdir "hotcell-absent"
     HotCell.register ActiveStorage::HotCell::Client::CELL, permanent: Unprocessable, transient: TemporarilyUnavailable

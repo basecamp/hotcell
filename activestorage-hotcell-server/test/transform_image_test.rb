@@ -199,8 +199,8 @@ class TransformImageTest < ActiveStorageHotCellTest
   end
 
   # `system` names both `Kernel#system` and libvips' own `system` operation, which runs a shell command.
-  # image_processing before 2.2.1 refuses the name; from 2.2.1 it forwards the name to libvips. Either way the
-  # command must not run.
+  # ImageProcessing forwards the name to libvips, which refuses the call before it runs a command, so the request
+  # fails `unreadable`.
   def test_a_transformation_named_system_runs_no_command
     Dir.mktmpdir do |directory|
       marker = File.join(directory, "ran")
@@ -208,11 +208,11 @@ class TransformImageTest < ActiveStorageHotCellTest
       Cell.boot do |cell|
         [ "/usr/bin/touch #{marker}", { cmd_format: "/usr/bin/touch #{marker}" } ].each do |argument|
           with_output do |destination|
-            response = cell.call("active_storage.transformers.image.vips",
-                                 inputs: [ fixture("colour.png") ], outputs: [ destination ],
-                                 payload: { format: "png", operations: { system: argument } })
+            failure = assert_failed "unreadable", cell.call("active_storage.transformers.image.vips",
+                                                            inputs: [ fixture("colour.png") ], outputs: [ destination ],
+                                                            payload: { format: "png", operations: { system: argument } })
 
-            refute_predicate response, :ok?
+            assert_equal "Vips::Error", failure.error_class
           end
         end
       end
