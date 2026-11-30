@@ -183,9 +183,8 @@ class TransformImageTest < ActiveStorageHotCellTest
     end
   end
 
-  # A Ruby method such as `send` is refused by ImageProcessing itself, exactly as it is under Rails on
-  # vips. It arrives `failed` — transient — so a
-  # caller bug is never written down against the document.
+  # A Ruby method such as `send` is refused by ImageProcessing itself, exactly as it is under Rails on vips. It
+  # arrives `failed` — transient — so a caller bug is never written down against the document.
   def test_an_unknown_transformation_is_not_a_permanent_failure_of_the_document
     Cell.boot do |cell|
       with_output do |destination|
@@ -196,6 +195,29 @@ class TransformImageTest < ActiveStorageHotCellTest
         refute_predicate failure, :permanent?
         assert_match "send", failure.message
       end
+    end
+  end
+
+  # `system` names both `Kernel#system` and libvips' own `system` operation, which runs a shell command.
+  # image_processing before 2.2.1 refuses the name; from 2.2.1 it forwards the name to libvips. Either way the
+  # command must not run.
+  def test_a_transformation_named_system_runs_no_command
+    Dir.mktmpdir do |directory|
+      marker = File.join(directory, "ran")
+
+      Cell.boot do |cell|
+        [ "/usr/bin/touch #{marker}", { cmd_format: "/usr/bin/touch #{marker}" } ].each do |argument|
+          with_output do |destination|
+            response = cell.call("active_storage.transformers.image.vips",
+                                 inputs: [ fixture("colour.png") ], outputs: [ destination ],
+                                 payload: { format: "png", operations: { system: argument } })
+
+            refute_predicate response, :ok?
+          end
+        end
+      end
+
+      refute_path_exists marker
     end
   end
 
