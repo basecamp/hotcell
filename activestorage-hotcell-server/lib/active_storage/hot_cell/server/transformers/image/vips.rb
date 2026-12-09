@@ -36,6 +36,12 @@ module ActiveStorage
                 source.fd_path
               end
 
+              # Pass `page: 0` only to loaders that accept it. Any loader option makes ImageProcessing skip
+              # shrink-on-load.
+              def default_loader_options(path)
+                ImageProcessing::Vips::Processor::Utils.select_valid_loader_options(path, page: 0)
+              end
+
               # Read back what was just written. Several callers need it: an analyzer returns metadata and no
               # bytes at all, and a thumbnailer needs the output's own dimensions rather than the ones it asked
               # for.

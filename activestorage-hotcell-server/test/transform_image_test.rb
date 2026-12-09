@@ -237,6 +237,20 @@ class TransformImageTest < ActiveStorageHotCellTest
     end
   end
 
+  # A resize as the first step shrinks a JPEG as it loads, so a large photo is never decoded at full size.
+  def test_a_large_rotated_photo_is_shrunk_as_it_loads
+    Cell.boot(file_size: 48 * 1024**2) do |cell|
+      with_output(".jpg") do |destination|
+        response = cell.call "active_storage.transformers.image.vips",
+                             inputs: [ fixture("large-rotated.jpg") ], outputs: [ destination ],
+                             payload: { format: "jpg", operations: { resize_to_limit: [ 100, 100 ] } }
+
+        assert_ok response
+        assert_equal 100, identify(destination)[:width]
+      end
+    end
+  end
+
   def test_something_that_is_not_an_image_is_unreadable_rather_than_failed
     Cell.boot do |cell|
       with_output do |destination|

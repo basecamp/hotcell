@@ -24,18 +24,22 @@ module ActiveStorage
           # Three `loader` calls, and the order is the point: ImageProcessing merges them key by key, so the
           # last one to write a key wins.
           #
-          # `page: 0` is first, as a default the caller may replace. It is what Rails does, and what stops a
-          # multi-page TIFF or a hundred-frame GIF being decoded in full to produce one thumbnail; a caller
-          # who wants every frame sends `loader: { n: -1 }` through `apply` and gets it.
-          #
           # `source_loader_options` is last, so the caller cannot replace it.
           def pipeline(source, format, operations)
+            path = source_path(source)
             processor
-              .source(source_path(source))
-              .loader(page: 0)
+              .source(path)
+              .loader(**default_loader_options(path))
               .convert(format)
               .apply(operations_for(operations))
               .loader(**source_loader_options(source))
+          end
+
+          # `page: 0` is a default the caller may replace. It is what Rails does, and what stops a
+          # multi-page TIFF or a hundred-frame GIF being decoded in full to produce one thumbnail; a caller
+          # who wants every frame sends `loader: { n: -1 }` through `apply` and gets it.
+          def default_loader_options(_path)
+            { page: 0 }
           end
 
           # What the toolchain needs in order to reach the source at all, which is not the same question as how
