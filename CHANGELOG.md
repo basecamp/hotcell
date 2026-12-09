@@ -21,6 +21,12 @@ gem but are what an operator runs against their own image.
 
 * `Previewers::Pdf::Mutool` and `Previewers::Pdf::Poppler` work again on Rails main after [rails/rails@b8c1a639](https://github.com/rails/rails/commit/b8c1a639cca06b21c00ba4d5bcf0c74716a50bcb), which removed `pdf?` from `MuPDFPreviewer` and `PopplerPDFPreviewer`. On that Rails, `ActiveStorage::Blob#previewable?` raised `NoMethodError` for every blob that no earlier previewer accepted.
 
+### ActiveStorage::HotCell::Server
+
+#### Fixed
+
+* The vips transformer passes `page: 0` only to loaders that accept it. Before, it passed it to every loader, which made ImageProcessing skip shrink-on-load, so a large photo failed with `wbuffer_write: write failed`. ([#130](https://github.com/basecamp/hotcell/issues/130))
+
 ## v1.2.0 / 2026-10-13
 
 ### Upgrading
