@@ -64,6 +64,36 @@ ActiveStorage::HotCell::Client::Operations::Previewers::Video::Ffmpeg.hotcell "v
 
 Register that cell too. See [Client API](client-api.md#register-a-cell).
 
+### Opt in to SVG previews
+
+Install `rsvg-convert` (`librsvg2-bin` on Debian or Ubuntu) in the cell image. In the cell's
+operations directory, load the previewer explicitly. The default server entry point leaves it out.
+
+```ruby
+require "active_storage/hot_cell/server/previewers/svg/rsvg"
+```
+
+In the application, [write a client](client-api.md#write-a-client) for the operation. Pass one
+read-only SVG file and one empty write-only output file, both positioned at the start.
+
+```ruby
+class SvgPreview < HotCell::Client
+  hotcell "active_storage"
+  operation "active_storage.previewers.svg.rsvg"
+end
+
+result = SvgPreview.perform_in_hotcell input, output
+```
+
+Your application decides which files to preview. The operation doesn't register a Rails
+previewer or enable SVG in an image transformer.
+
+The operation rejects inputs larger than 1 MiB. The renderer reads the SVG through standard
+input. Without a base URI, [librsvg allows embedded data and ignores external file references](https://gnome.pages.gitlab.gnome.org/librsvg/Rsvg-2.0/class.Handle.html).
+On success the output is a PNG at the document's natural size. The result gives you
+`format: "png"`, `content_type: "image/png"` and `bytes`. Apply your application's pixel
+limits before displaying the preview. Discard the output on any failure.
+
 ## Remove packages from the application image
 
 After a file type's processing moves into the cell, remove its packages, such as libvips, from the
@@ -102,9 +132,13 @@ The shipped operations declare these limits. A cell clamps each one to its own l
 | `active_storage.analyzers.media.ffprobe` | 30 | 1024MB | 48MB | 128 |
 | `active_storage.previewers.pdf.mutool` | 30 | 1024MB | 48MB | 128 |
 | `active_storage.previewers.pdf.poppler` | 30 | 1024MB | 48MB | 128 |
+| `active_storage.previewers.svg.rsvg` | 3 | 1024MB | 16MB | 64 |
 | `active_storage.previewers.video.ffmpeg` | 120 | 1536MB | 128MB | 128 |
 
 `MB` means 1024² bytes.
+
+The SVG operation also limits the `rsvg-convert` subprocess to two seconds of CPU time and,
+on Linux, 256 MiB of address space.
 
 The 48MB is arithmetic from the README's accessory (four workers, two staged files each, on a 512MB
 tmpfs), not a property of any operation. An operation that reads its input through the descriptor stages

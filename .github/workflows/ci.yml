@@ -182,7 +182,7 @@ jobs:
       - name: Install the converters
         run: |
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y libvips42 mupdf-tools poppler-utils ffmpeg imagemagick
+          sudo apt-get install --no-install-recommends -y libvips42 mupdf-tools poppler-utils ffmpeg imagemagick librsvg2-bin
       - name: Delete Gemfile.lock on ruby head
         if: matrix.ruby == 'head'
         run: rm Gemfile.lock
