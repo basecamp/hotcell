@@ -29,7 +29,7 @@ Two things need more, and only when you touch them:
 
 | To run | You need |
 | --- | --- |
-| `rake test:activestorage` | libvips, mutool, ffmpeg, ffprobe, ImageMagick, pdftoppm |
+| `rake test:activestorage` | libvips, mutool, ffmpeg, ffprobe, ImageMagick, pdftoppm, rsvg-convert |
 | `bin/conformance`, `bin/load` | Docker, and Linux |
 
 ## Running the tests
