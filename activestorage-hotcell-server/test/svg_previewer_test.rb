@@ -112,7 +112,56 @@ class SvgPreviewerTest < ActiveStorageHotCellTest
     end
   end
 
+  def test_the_renderer_receives_only_its_declared_environment
+    assert_equal %w[ unset 1 ], renderer_reports(<<~'SH')
+      printf '%s\n' "${HOTCELL_SVG_TEST_CANARY-unset}" "${RAYON_NUM_THREADS-unset}"
+    SH
+  end
+
+  def test_the_renderer_has_two_seconds_of_cpu_time
+    assert_equal %w[ 2 2 ], renderer_reports(<<~SH)
+      ulimit -St
+      ulimit -Ht
+    SH
+  end
+
+  def test_the_renderer_has_256_mib_of_address_space_on_linux
+    skip "the renderer's address space is bounded on Linux" unless RUBY_PLATFORM.include?("linux")
+
+    limit_in_kib = (256 * 1024).to_s
+    assert_equal [ limit_in_kib, limit_in_kib ], renderer_reports(<<~SH)
+      ulimit -Sv
+      ulimit -Hv
+    SH
+  end
+
   private
+    # This operation spawns its own tool, bypassing run_tool. Let a stand-in report what
+    # reached the child through stdout, where the renderer would have written a PNG.
+    # The shell can report both soft and hard limits without exhausting either resource.
+    def renderer_reports(script)
+      Dir.mktmpdir do |directory|
+        tool = File.join(directory, "rsvg-convert")
+        File.write(tool, "#!/bin/sh\nset -eu\n#{script}")
+        File.chmod(0o700, tool)
+
+        load_probe = lambda do
+          LOAD_SVG.call
+          HotCell::Registry.lookup(OPERATION).before_worker_boot do
+            ENV["HOTCELL_SVG_TEST_CANARY"] = "worker"
+            ENV["PATH"] = directory
+          end
+        end
+
+        with_output do |destination|
+          Cell.boot(operations: load_probe) do |cell|
+            assert_ok cell.call(OPERATION, inputs: [ fixture("icon.svg") ], outputs: [ destination ])
+          end
+          File.readlines(destination, chomp: true)
+        end
+      end
+    end
+
     # Cell#call reopens inputs at offset zero and truncates outputs.
     def preview_into(cell, input, destination)
       File.open(destination, File::WRONLY) do |output|
