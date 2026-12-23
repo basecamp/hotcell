@@ -15,6 +15,12 @@ gem but are what an operator runs against their own image.
 
 ## next / unreleased
 
+### ActiveStorage::HotCell::Server
+
+#### Added
+
+* Cells with `rsvg-convert` can [opt in to SVG previews](docs/active-storage.md#opt-in-to-svg-previews) and produce PNGs without enabling SVG in the image transformer.
+
 ### ActiveStorage::HotCell::Client
 
 #### Fixed
